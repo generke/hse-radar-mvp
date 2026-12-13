@@ -28,10 +28,20 @@ export async function POST(request: NextRequest) {
     const result = await withTimeout(supabase.auth.signInWithPassword({ email, password }));
     if (result.error) {
       console.warn("auth.login.rejected", { code: result.error.code, status: result.error.status });
-      const message = result.error.code === "email_not_confirmed"
-        ? "Сначала подтвердите электронную почту."
-        : "Неверная почта или пароль.";
-      return NextResponse.json({ error: message }, { status: 401 });
+      const { code, status } = result.error;
+      if (status === 429 || code === "over_request_rate_limit") {
+        return NextResponse.json({ error: "Слишком много попыток входа. Попробуйте позже." }, { status: 429 });
+      }
+      if (status === 0 || (status && status >= 500)) {
+        return NextResponse.json({ error: "Сервис авторизации временно недоступен. Попробуйте войти позже." }, { status: 503 });
+      }
+      if (code === "email_not_confirmed") {
+        return NextResponse.json({ error: "Сначала подтвердите электронную почту." }, { status: 401 });
+      }
+      if (code === "invalid_credentials") {
+        return NextResponse.json({ error: "Неверная почта или пароль." }, { status: 401 });
+      }
+      return NextResponse.json({ error: "Не удалось выполнить вход. Повторите попытку или обратитесь к администратору." }, { status: 400 });
     }
     return NextResponse.json({ ok: true });
   } catch (error) {
@@ -41,8 +51,8 @@ export async function POST(request: NextRequest) {
       error: error instanceof Error ? error.message : String(error),
     });
     return NextResponse.json(
-      { error: timeout ? "Сервер авторизации не ответил вовремя. Повторите вход." : "Не удалось выполнить вход. Повторите попытку." },
-      { status: timeout ? 504 : 500 },
+      { error: timeout ? "Сервер авторизации не ответил вовремя. Повторите вход." : "Сервис авторизации временно недоступен. Попробуйте войти позже." },
+      { status: timeout ? 504 : 503 },
     );
   }
 }
