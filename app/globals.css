@@ -177,3 +177,5 @@ body.safety-overlay-open{overflow:hidden;overscroll-behavior:none}
 .mobile-dock.simple-nav .nav-item{font-size:12px}
 .modal input,.modal select,.modal textarea{font-size:16px}
 }
+
+.meeting-filters{margin-bottom:16px}.task-work .task-card a,.incident-task a{display:block;color:var(--green);font-size:13px;overflow-wrap:anywhere}.today-filters button:focus-visible,.today-row:focus-visible,.simple-nav button:focus-visible{outline:2px solid #548559;outline-offset:-2px}

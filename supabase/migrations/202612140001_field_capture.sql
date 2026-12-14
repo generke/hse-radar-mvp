@@ -1,5 +1,6 @@
 -- New category keeps existing incident identifiers, status and closure rules.
-alter table public.safety_incidents drop constraint safety_incidents_category_check,
+alter table public.safety_incidents add column contractor text,
+  drop constraint safety_incidents_category_check,
   add constraint safety_incidents_category_check check
     (category in ('incident','near_miss','injury','fire','hazard','violation'));
 

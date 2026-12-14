@@ -12,7 +12,8 @@ type QueueItem = { id: string; title: string; detail: string; owner: string; dat
 
 const dateTone = (value?: string | number | null): "red" | "yellow" | "green" => {
   if (!value) return "green";
-  const days = Math.ceil((new Date(String(value)).getTime() - Date.now()) / 86400000);
+  const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Almaty"}).format(new Date());
+  const days=(Date.parse(String(value).slice(0,10))-Date.parse(today))/86400000;
   return days < 0 ? "red" : days <= 30 ? "yellow" : "green";
 };
 const formatDate = (value?: string | number | null) => value ? new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short" }).format(new Date(`${String(value).slice(0, 10)}T00:00:00`)) : "Без срока";
@@ -54,7 +55,7 @@ export function OperationalOverview({ incidents, evidence, risks, extraDeadlines
       date:row.occurred_at,owner:"",detail:row.status==="verification"?"На проверке":"Открыто"
     }));
     const deadlines = risks.map(item => ({ id: `risk-${item.id}`, title: String(item.title || "Без имени"), detail: item.detail, owner:"HSE", date: item.date ? String(item.date) : null, tone: dateTone(item.date), module: "employees" as const, kind: "Срок допуска" }));
-    const learning = assignments.filter(item => !["passed"].includes(item.status)).map(item => ({
+    const learning = assignments.filter(item => item.status!=="passed"&&(item.status==="failed"||dateTone(item.due_date)!=="green")).map(item => ({
       id: `learning-${item.id}`, title: item.employee_name || "Сотрудник", detail: item.course_title || "Назначенное обучение", date: item.due_date,
       tone: dateTone(item.due_date), module: "learning" as const, kind: item.status === "failed" ? "Не пройдено" : "Обучение", owner:"HSE",
     }));
@@ -62,7 +63,7 @@ export function OperationalOverview({ incidents, evidence, risks, extraDeadlines
       id: `vision-${item.id}`, title: "Событие Safety Vision", detail: item.notes || item.event_type, date: item.occurred_at,
       tone: item.status === "new" ? "red" as const : "yellow" as const, module: "vision" as const, kind: "Камера", owner:"HSE",
     }));
-    const extra = extraDeadlines.map(item=>({...item,owner:"Ответственный не назначен",tone:dateTone(item.date),kind:item.module==="tmc"?"Срок ТМЦ":"Пересмотр документа"}));
+    const extra = extraDeadlines.filter(x=>x.date&&dateTone(x.date)!=="green").map(item=>({...item,owner:"Ответственный не назначен",tone:dateTone(item.date),kind:item.module==="tmc"?"Срок ТМЦ":"Пересмотр документа"}));
     const items:QueueItem[]=[...events,...activeTasks,...deadlines,...extra,...learning,...vision];
     const rank=(x:QueueItem)=>x.kind==="Критический риск"?0:x.kind==="Высокий риск"?1:x.tone==="red"?2:x.kind==="На проверке"||x.kind==="Нужно подтверждение"?3:x.tone==="yellow"?4:5;
     return items.filter(row=>canOpen(row.module)).sort((x,y)=>rank(x)-rank(y)||String(x.date||"").localeCompare(String(y.date||"")));
