@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { type TaskEvidence, type TaskItem, type TeamMember } from "./product-panels";
 import type { LearningAssignment, VisionEvent } from "./module-panels";
 import type { SafetyIncident } from "./safety-records";
+import { RiskCalendar } from "./risk-calendar";
 import { useSearchParams } from "next/navigation";
 import { taskStage } from "./task-stage";
 
@@ -48,7 +49,8 @@ export function OperationalOverview({ incidents, evidence, risks, extraDeadlines
       module:"tasks" as const,kind:taskStage(t.status,proof.has(t.id)),
       tone:t.status==="done"?"green" as const:dateTone(t.due_date)
     }));
-    const events=incidents.filter(row=>row.status!=="closed").map(row=>({
+    const linked=new Set(tasks.filter(t=>canOpen("tasks")&&t.source_type==="incident"&&t.status!=="verified").map(t=>t.source_id));
+    const events=incidents.filter(row=>row.status!=="closed"&&(!linked.has(row.id)||row.status!=="actions"||["high","critical"].includes(row.severity))).map(row=>({
       id:row.id, title:row.title, module:"incidents" as const,
       kind:row.severity==="critical"?"Критический риск":row.severity==="high"?"Высокий риск":"Событие",
       tone:["critical","high"].includes(row.severity)?"red" as const:"yellow" as const,
@@ -95,5 +97,6 @@ export function OperationalOverview({ incidents, evidence, risks, extraDeadlines
         </div>
       })}
     </div>
+    <details className="today-calendar"><summary>Календарь сроков</summary><RiskCalendar deadlines={visible.filter(r=>!["vision","incidents"].includes(r.module)&&!!r.date)}/></details>
   </section>;
 }

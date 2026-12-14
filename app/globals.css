@@ -179,3 +179,4 @@ body.safety-overlay-open{overflow:hidden;overscroll-behavior:none}
 }
 
 .meeting-filters{margin-bottom:16px}.task-work .task-card a,.incident-task a{display:block;color:var(--green);font-size:13px;overflow-wrap:anywhere}.today-filters button:focus-visible,.today-row:focus-visible,.simple-nav button:focus-visible{outline:2px solid #548559;outline-offset:-2px}
+.today-calendar{margin:18px 0;max-width:430px}.today-calendar summary{cursor:pointer;font-size:14px;font-weight:650;color:#405b4c;padding:14px 0}.mobile-dock.simple-nav .nav-item.active:before{display:none}
