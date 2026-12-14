@@ -180,3 +180,59 @@ body.safety-overlay-open{overflow:hidden;overscroll-behavior:none}
 
 .meeting-filters{margin-bottom:16px}.task-work .task-card a,.incident-task a{display:block;color:var(--green);font-size:13px;overflow-wrap:anywhere}.today-filters button:focus-visible,.today-row:focus-visible,.simple-nav button:focus-visible{outline:2px solid #548559;outline-offset:-2px}
 .today-calendar{margin:18px 0;max-width:430px}.today-calendar summary{cursor:pointer;font-size:14px;font-weight:650;color:#405b4c;padding:14px 0}.mobile-dock.simple-nav .nav-item.active:before{display:none}
+
+/* Immediate input feedback and non-blocking route changes */
+:where(.app-shell,.auth-page) button:not(:disabled){transition:scale 100ms ease-out,background-color 140ms,color 140ms}
+:where(.app-shell,.auth-page) button:not(:disabled):active{scale:.97}
+.route-track{position:fixed;top:0;left:0;right:0;height:3px;z-index:220;pointer-events:none;background:#98daba36;overflow:hidden}
+.route-track:after{content:"";display:block;width:100%;height:100%;background:linear-gradient(90deg,#226c4f,#67c884);transform-origin:left;animation:route-grow 7s cubic-bezier(.09,.7,.15,.99) forwards}
+@keyframes route-grow{0%{transform:scaleX(.07)}100%{transform:scaleX(.94)}}
+.route-content{min-width:0;animation:route-in .18s ease-out}
+@keyframes route-in{from{opacity:.25;translate:0 5px}to{opacity:1;translate:0}}
+.route-content.route-pending{animation:hide-previous 0s .3s forwards}
+@keyframes hide-previous{to{visibility:hidden}}
+.route-wait{pointer-events:none;position:fixed;z-index:12;top:88px;left:274px;right:30px;opacity:0;animation:show-wait .1s .3s forwards}
+@keyframes show-wait{to{opacity:1}}
+.motion-placeholder{margin:24px auto;max-width:1080px;padding:0 2px}
+.motion-head,.motion-lines i{display:block;border-radius:6px;background:linear-gradient(105deg,#dee8e2 25%,#f3f7f4 45%,#dee8e2 65%);background-size:260% 100%;animation:row-light 1.3s linear infinite}
+@keyframes row-light{from{background-position:100% 0}to{background-position:0 0}}
+.motion-head{height:32px;width:min(43%,230px);margin-bottom:30px}
+.motion-lines{padding:0 20px;border-radius:18px;background:white;border:1px solid var(--line)}
+.motion-lines>div{padding:23px 0;display:grid;gap:10px}
+.motion-lines>div+div{border-top:1px solid var(--line)}
+.motion-lines i{height:12px;width:24%}
+.motion-lines i:nth-child(2){height:17px;width:71%}
+.motion-lines i:nth-child(3){width:46%}
+.radar-menu{animation:sheet-in .25s cubic-bezier(.2,.75,.25,1)}
+.modal-backdrop>.modal,.incident-detail,.task-work .task-card,.notification-popover{animation:card-in .22s cubic-bezier(.2,.75,.25,1)}
+@keyframes sheet-in{from{opacity:0;translate:0 30px}}
+@keyframes card-in{from{opacity:0;translate:0 14px}}
+@media(max-width:980px){
+ .route-wait{top:72px;left:14px;right:14px}
+ @keyframes sheet-in{from{translate:0 100%}}
+}
+.button.dark[aria-busy=true]{display:inline-flex;align-items:center;justify-content:center;gap:9px;cursor:wait;opacity:.9}
+.button.dark[aria-busy=true]:before{content:"";width:14px;height:14px;border:2px solid #ffffff52;border-top-color:var(--lime);border-radius:50%;animation:spin .65s linear infinite}
+.motion-feedback{position:fixed;z-index:240;left:50%;top:calc(16px + env(safe-area-inset-top));translate:-50% 0;max-width:calc(100% - 24px);pointer-events:none}
+.motion-success,.motion-transfer{color:white;background:#153c30;box-shadow:0 8px 26px #0c2c2129;display:flex;gap:10px;align-items:center;border-radius:16px;padding:13px 20px;font-size:14px;font-weight:650;animation:card-in .18s ease-out}
+.motion-success svg{color:var(--lime);stroke-dasharray:1;animation:draw-check .4s ease-out}
+@keyframes draw-check{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.motion-transfer{width:min(318px,90vw);display:grid;grid-template-columns:1fr auto}
+.motion-transfer progress{grid-column:1/-1;width:100%;height:8px;accent-color:var(--lime)}
+.radar-start{min-height:100dvh;display:grid;place-items:center;background:var(--soft);animation:night-in .18s .38s both}
+@keyframes night-in{to{background:#11352b}}
+.radar-start .radar-loader{color:#d2e5dd;opacity:0;animation:show-wait .18s .42s forwards;gap:14px}
+.radar-start .radar-name{font-size:30px;font-weight:750;color:white;letter-spacing:-.04em}
+.radar-start .radar-loader strong{font-size:14px;letter-spacing:0;font-weight:500}
+.radar-start .radar-loader-mark{width:146px;height:146px;margin-bottom:18px;background:transparent;border:1px solid #628373;box-shadow:none}
+.radar-start .radar-loader-mark:before{inset:16%;border-color:#628373}
+.radar-start .radar-loader-mark:after{content:"";position:absolute;inset:33%;border:1px solid #628373;border-radius:50%}
+.radar-start .radar-loader-mark i{inset:0;width:100%;height:100%;border-radius:50%;background:conic-gradient(from 0deg,transparent 293deg,#97ee9766 354deg,#d4ff87 359deg,transparent 360deg);transform-origin:center;animation:spin 1.9s linear infinite}
+.radar-start .radar-loader-mark b{right:24%;top:32%}
+.radar-start .radar-loader-mark em{top:48%;left:48%}
+.radar-start .radar-loader-mark span{display:none}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:0s!important;animation-iteration-count:1!important;transition:none!important;scroll-behavior:auto!important}
+ :where(.app-shell,.auth-page) button:not(:disabled):active{scale:1;opacity:.75}
+ .route-track:after{animation:none!important;transform:scaleX(1)}
+}

@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { RadarLoader } from "./radar-loader";
 import { RadarLogo } from "./logo";
 import { LanguageSwitcher } from "./language-provider";
 
@@ -27,6 +28,7 @@ export function AuthScreen(props: { supabaseUrl?: string; supabaseKey?: string }
   const [mode, setMode] = useState<"login" | "signup" | "forgot">(invited?"signup":"login");
   const [error, setError] = useState(()=>params.get("auth_error")||params.get("authError")?"Ссылка входа недействительна или устарела. Запросите новую.":"");
   const [success,setSuccess]=useState("");
+  const [entering,setEntering]=useState(false);
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const passwordAction = showPassword ? "Скрыть пароль" : "Показать пароль";
@@ -48,17 +50,18 @@ export function AuthScreen(props: { supabaseUrl?: string; supabaseKey?: string }
         if(body.confirmationRequired){setSuccess("Регистрация создана. Откройте письмо и подтвердите почту — ссылка вернёт вас на главную страницу.");return}
         const login=await withTimeout(fetch("/api/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email,password})}));
         if(!login.ok){const result=await login.json().catch(()=>({})) as {error?:string};throw new Error(result.error||"Аккаунт создан. Выполните вход.")}
-        window.location.replace("/");return;
+        setEntering(true);window.location.replace("/");return;
       }
       const response=await withTimeout(fetch("/api/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email,password})}));
       const body=await response.json().catch(()=>({})) as {error?:string};
       if(!response.ok)throw new Error(body.error||"Не удалось выполнить вход.");
-      window.location.replace("/");
+      setEntering(true);window.location.replace("/");
     }catch(authError){setError(authMessage(authError))}
     finally{setBusy(false)}
   }
   const resetMode=(next:"login"|"signup"|"forgot")=>{setError("");setSuccess("");setShowPassword(false);setMode(next)};
   const title=mode==="forgot"?"Восстановить доступ":mode==="login"?"С возвращением":"Создать пространство";
+  if(entering)return <main className="radar-start"><div className="route-track" aria-hidden="true"/><RadarLoader label="Загружаем рабочее пространство…"/></main>;
   return <main className="auth-page"><div className="auth-language"><LanguageSwitcher/></div><section className="auth-copy"><RadarLogo /><p className="kicker">ОПЕРАТИВНЫЙ КОНТРОЛЬ HSE</p><h1>Важное становится<br/><em>видимым вовремя.</em></h1><p>Сотрудники, допуски, инструктажи, СИЗ, оборудование и документы — в одной системе.</p></section><form className="auth-card" method="post" onSubmit={submit}><span className="eyebrow">{invited?"ПРИГЛАШЕНИЕ В ОРГАНИЗАЦИЮ":mode==="forgot"?"ВОССТАНОВЛЕНИЕ ПАРОЛЯ":mode === "login" ? "Вход в систему" : "Новая организация"}</span><h2>{invited?"Создайте аккаунт":title}</h2>{invited&&<p className="muted">После регистрации откроются разделы, назначенные руководителем.</p>}{mode==="forgot"&&<p className="muted">Отправим безопасную ссылку на рабочую почту.</p>}{mode === "signup" && <label>Имя<input name="name" autoComplete="name" required disabled={busy}/></label>}<label>Рабочая почта<input name="email" type="email" autoComplete="email" defaultValue={params.get("email")||""} readOnly={invited} required disabled={busy}/></label>{mode!=="forgot"&&(
     <div style={{ position: "relative" }}>
       <label>Пароль

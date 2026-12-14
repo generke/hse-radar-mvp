@@ -1,3 +1,5 @@
 import { RadarLoader } from "@/components/radar-loader";
 
-export default function Loading(){return <main className="route-loading route-loading-radar"><RadarLoader label="Radar ищет объекты…"/></main>}
+export default function Loading(){
+  return <main className="radar-start"><div className="route-track" aria-hidden="true"/><RadarLoader label="Загружаем рабочее пространство…"/></main>
+}

@@ -57,10 +57,10 @@ export default async function Home({searchParams}:{searchParams:Promise<SearchPa
   const requested=params.section as Tab|undefined;
   const activeSection:Tab=requested==="admin"&&isPlatformAdmin?"admin":requested==="control"?"overview":requested==="audit"&&!canAudit?"overview":requested&&sectionKeys.includes(requested as SectionKey)&&permissions.includes(requested as SectionKey)?requested:"overview";
   const overview=activeSection==="overview";
-  const needEmployees=overview||["employees","tmc","learning","billing"].includes(activeSection);
+  const needEmployees=(overview&&permissions.includes("employees"))||["employees","tmc","learning","billing"].includes(activeSection);
   const needMembers=overview||["tasks","team","audit","admin","incidents","locations"].includes(activeSection);
-  const needLearning=overview||activeSection==="learning";
-  const needVision=overview||["vision","control"].includes(activeSection);
+  const needLearning=(overview&&permissions.includes("learning"))||activeSection==="learning";
+  const needVision=(overview&&permissions.includes("vision"))||["vision","control"].includes(activeSection);
   const needPayments=["billing","admin"].includes(activeSection);
   // The operational centre only needs deadline data. Loading full employee,
   // inventory, document, task and camera records here was inflating the SSR
@@ -71,17 +71,27 @@ export default async function Home({searchParams}:{searchParams:Promise<SearchPa
   const documentColumns=activeSection==="documents"?"*":activeSection==="billing"?"id":"id,name,review_date,expires_at,is_perpetual";
   const taskColumns=["tasks","incidents"].includes(activeSection)?"*":"id,title,description,priority,status,assignee_id,due_date,source_type,source_id";
 
-  const [employees,inventory,ppe,documents,tasks,taskEvidence,members,audit,paymentRequests,adminOrganizations,courses,questions,attempts,assignments,cameras,visionEvents,jobProfiles,notifications,trainingTypes,documentCategories,locations,incidents,locationInventory,locationIncidentCounts]=await Promise.all([
+  // Resolve profiles as soon as memberships arrive, alongside other queries.
+  const loadTeam=async()=>{
+    const members=await (needMembers?supabase.from("memberships").select("organization_id,user_id,role,section_permissions,is_active,created_at").eq("organization_id",selected.id).order("created_at"):empty());
+      const memberRows=(members.data||[]) as TeamMember[];
+      const userIds=[...new Set(memberRows.map(item=>item.user_id))];
+      const {data:profiles}=userIds.length?await supabase.from("profiles").select("id,full_name,email").in("id",userIds):{data:[]};
+      const profileMap=new Map(((profiles||[]) as ProfileRow[]).map(profile=>[profile.id,profile]));
+      const team=memberRows.map(item=>({...item,full_name:profileMap.get(item.user_id)?.full_name||null,email:profileMap.get(item.user_id)?.email||null}));
+    return team;
+  };
+  const [employees,inventory,ppe,documents,tasks,taskEvidence,team,audit,paymentRequests,adminOrganizations,courses,questions,attempts,assignments,cameras,visionEvents,jobProfiles,notifications,trainingTypes,documentCategories,locations,incidents,locationInventory,locationIncidentCounts]=await Promise.all([
     needEmployees?supabase.from("employees").select(employeeColumns).eq("organization_id",selected.id).is("archived_at",null).order("full_name"):empty(),
-    overview||activeSection==="tmc"||activeSection==="billing"?supabase.from("inventory").select(inventoryColumns).eq("organization_id",selected.id).is("archived_at",null).order("name"):empty(),
-    overview||activeSection==="tmc"||activeSection==="billing"?supabase.from("ppe_issues").select(ppeColumns).eq("organization_id",selected.id).is("archived_at",null).order("replacement_date"):empty(),
-    overview||activeSection==="documents"||activeSection==="billing"?supabase.from("documents").select(documentColumns).eq("organization_id",selected.id).is("archived_at",null).order("created_at",{ascending:false}):empty(),
-    overview||["tasks","incidents","control"].includes(activeSection)?supabase.from("tasks").select(taskColumns).eq("organization_id",selected.id).is("archived_at",null).order("due_date"):empty(),
+    (overview&&permissions.includes("tmc"))||activeSection==="tmc"||activeSection==="billing"?supabase.from("inventory").select(inventoryColumns).eq("organization_id",selected.id).is("archived_at",null).order("name"):empty(),
+    (overview&&permissions.includes("tmc"))||activeSection==="tmc"||activeSection==="billing"?supabase.from("ppe_issues").select(ppeColumns).eq("organization_id",selected.id).is("archived_at",null).order("replacement_date"):empty(),
+    (overview&&permissions.includes("documents"))||activeSection==="documents"||activeSection==="billing"?supabase.from("documents").select(documentColumns).eq("organization_id",selected.id).is("archived_at",null).order("created_at",{ascending:false}):empty(),
+    (overview&&permissions.includes("tasks"))||["tasks","incidents","control"].includes(activeSection)?supabase.from("tasks").select(taskColumns).eq("organization_id",selected.id).is("archived_at",null).order("due_date"):empty(),
     (["tasks","incidents"].includes(activeSection)||overview)&&permissions.includes("tasks")?supabase.from("evidence").select(activeSection!=="tasks"?"task_id":"id,task_id,storage_path,evidence_type,note,captured_at,captured_by,verified_at,verified_by").eq("organization_id",selected.id).not("task_id","is",null).order("captured_at",{ascending:false}):empty(),
-    needMembers?supabase.from("memberships").select("organization_id,user_id,role,section_permissions,is_active,created_at").eq("organization_id",selected.id).order("created_at"):empty(),
+    loadTeam(),
     activeSection==="audit"&&canAudit?supabase.from("audit_events").select("*").eq("organization_id",selected.id).order("created_at",{ascending:false}).limit(200):empty(),
     needPayments?supabase.from("payment_requests").select("id,organization_id,payment_reference,status,created_at,amount,billing_months,organizations(name,plan,subscription_status)").order("created_at",{ascending:false}).limit(isPlatformAdmin?100:10):empty(),
-    activeSection==="admin"&&isPlatformAdmin?supabase.from("organizations").select("id,name,plan,subscription_status,subscription_expires_at,created_at").order("created_at",{ascending:false}):empty(),
+    Promise.resolve({data:activeSection==="admin"&&isPlatformAdmin?[...(allOrganizations||[])].reverse():[]}),
     activeSection==="learning"?supabase.from("learning_courses").select("*").eq("organization_id",selected.id).order("created_at",{ascending:false}):empty(),
     activeSection==="learning"?supabase.from("learning_questions").select("course_id").eq("organization_id",selected.id):empty(),
     activeSection==="learning"?supabase.from("learning_attempts").select("id,course_id,score,passed,completed_at").eq("organization_id",selected.id).order("completed_at",{ascending:false}).limit(30):empty(),
@@ -100,11 +110,11 @@ export default async function Home({searchParams}:{searchParams:Promise<SearchPa
     activeSection==="locations"?supabase.from("safety_incidents").select("id,location_id").eq("organization_id",selected.id).is("archived_at",null).not("location_id","is",null):empty(),
   ]);
 
-  const memberRows=(members.data||[]) as TeamMember[];
-  const userIds=[...new Set(memberRows.map(item=>item.user_id))];
-  const {data:profiles}=userIds.length?await supabase.from("profiles").select("id,full_name,email").in("id",userIds):{data:[]};
-  const profileMap=new Map(((profiles||[]) as ProfileRow[]).map(profile=>[profile.id,profile]));
-  const team=memberRows.map(item=>({...item,full_name:profileMap.get(item.user_id)?.full_name||null,email:profileMap.get(item.user_id)?.email||null}));
+
+
+
+
+
 
   let adminAccessUsers:AdminAccessUser[]=[];
   if(activeSection==="admin"&&isPlatformAdmin){
