@@ -3,6 +3,21 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 type Locale="ru"|"kk"|"en";
 const Context=createContext<{locale:Locale;setLocale:(value:Locale)=>void}>({locale:"ru",setLocale:()=>{}});
 const d:Record<string,{kk:string;en:string}>={
+"Сегодня":{"kk":"Бүгін","en":"Today"},
+"События":{"kk":"Оқиғалар","en":"Events"},
+"Зафиксировать":{"kk":"Тіркеу","en":"Report"},
+"Нарушение":{"kk":"Бұзушылық","en":"Violation"},
+"Нужно подтверждение":{"kk":"Растау қажет","en":"Needs evidence"},
+"На проверке":{"kk":"Тексеруде","en":"In review"},
+"Имущество и СИЗ":{"kk":"Мүлік және ЖҚҚ","en":"Equipment & PPE"},
+"Объекты и документы":{"kk":"Нысандар мен құжаттар","en":"Sites & documents"},
+"Все":{"kk":"Барлығы","en":"All"},
+"Активные":{"kk":"Белсенді","en":"Active"},
+"Мои":{"kk":"Менің","en":"Mine"},
+"Критический риск":{"kk":"Сындарлы тәуекел","en":"Critical risk"},
+"Высокий риск":{"kk":"Жоғары тәуекел","en":"High risk"},
+"По этому фильтру записей нет.":{"kk":"Бұл сүзгіде жазбалар жоқ.","en":"No matching records."},
+"Фото или PDF · до 10 МБ":{"kk":"Фото немесе PDF · 10 МБ дейін","en":"Photo or PDF · up to 10 MB"},
 "ОПЕРАТИВНЫЙ КОНТРОЛЬ HSE":{kk:"HSE ЖЕДЕЛ БАҚЫЛАУ",en:"HSE OPERATIONAL CONTROL"},"Важное становится":{kk:"Маңызды нәрсе",en:"Important things become"},"видимым вовремя.":{kk:"уақытында көрінеді.",en:"visible in time."},"Сотрудники, допуски, инструктажи, СИЗ, оборудование и документы — в одной системе.":{kk:"Қызметкерлер, рұқсаттар, нұсқамалар, ЖҚҚ, жабдықтар мен құжаттар — бір жүйеде.",en:"Employees, permits, briefings, PPE, equipment and documents — in one system."},"Вход в систему":{kk:"Жүйеге кіру",en:"System access"},
 "Оперативный центр":{kk:"Жедел басқару орталығы",en:"Operations center"},"Работники":{kk:"Қызметкерлер",en:"Employees"},"Должности":{kk:"Лауазымдар",en:"Job profiles"},"Оборудование":{kk:"Жабдық",en:"Equipment"},"СИЗ":{kk:"ЖҚҚ",en:"PPE"},"Документы":{kk:"Құжаттар",en:"Documents"},"Задачи":{kk:"Тапсырмалар",en:"Tasks"},"Обучение":{kk:"Оқыту",en:"Learning"},"Команда":{kk:"Команда",en:"Team"},"Журнал действий":{kk:"Әрекеттер журналы",en:"Audit log"},"Тариф и оплата":{kk:"Тариф және төлем",en:"Plan and billing"},"Управление платформой":{kk:"Платформаны басқару",en:"Platform administration"},
 "Войти":{kk:"Кіру",en:"Sign in"},"Зарегистрироваться":{kk:"Тіркелу",en:"Sign up"},"Рабочая почта":{kk:"Жұмыс поштасы",en:"Work email"},"Пароль":{kk:"Құпиясөз",en:"Password"},"Имя":{kk:"Аты",en:"Name"},"С возвращением":{kk:"Қош келдіңіз",en:"Welcome back"},"Создать пространство":{kk:"Жұмыс кеңістігін құру",en:"Create workspace"},"Нет аккаунта? Создать":{kk:"Аккаунт жоқ па? Құру",en:"No account? Create one"},"Уже есть аккаунт? Войти":{kk:"Аккаунт бар ма? Кіру",en:"Already registered? Sign in"},

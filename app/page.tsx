@@ -14,7 +14,7 @@ type MembershipRow = {
   organization_id:string; role:string; created_at:string; section_permissions?:SectionKey[];is_active?:boolean;
   organizations:{ id:string; name:string; plan:string; subscription_status:string; subscription_expires_at?:string|null } | { id:string; name:string; plan:string; subscription_status:string; subscription_expires_at?:string|null }[] | null;
 };
-type SearchParams={org?:string;section?:string;invitation?:string};
+type SearchParams={focus?:string;capture?:string;org?:string;section?:string;invitation?:string};
 type ProfileRow={id:string;full_name?:string|null;email?:string|null};
 type DashboardRow=Record<string,unknown>&{id:string;organization_id?:string};
 const related=<T,>(value:T|T[]|null):T|undefined=>Array.isArray(value)?value[0]:value||undefined;
@@ -55,7 +55,7 @@ export default async function Home({searchParams}:{searchParams:Promise<SearchPa
   const permissions=isPlatformAdmin||role==="owner"?[...sectionKeys]:normalizePermissions(role,membership?.section_permissions);
   const canAudit=isPlatformAdmin||role==="owner";
   const requested=params.section as Tab|undefined;
-  const activeSection:Tab=requested==="admin"&&isPlatformAdmin?"admin":requested==="control"&&["tasks","incidents","vision"].some(key=>permissions.includes(key as SectionKey))?"control":requested==="audit"&&!canAudit?"overview":requested&&sectionKeys.includes(requested as SectionKey)&&permissions.includes(requested as SectionKey)?requested:"overview";
+  const activeSection:Tab=requested==="admin"&&isPlatformAdmin?"admin":requested==="control"?"overview":requested==="audit"&&!canAudit?"overview":requested&&sectionKeys.includes(requested as SectionKey)&&permissions.includes(requested as SectionKey)?requested:"overview";
   const overview=activeSection==="overview";
   const needEmployees=overview||["employees","tmc","learning","billing"].includes(activeSection);
   const needMembers=overview||["tasks","team","audit","admin","incidents","locations"].includes(activeSection);
@@ -77,7 +77,7 @@ export default async function Home({searchParams}:{searchParams:Promise<SearchPa
     overview||activeSection==="tmc"||activeSection==="billing"?supabase.from("ppe_issues").select(ppeColumns).eq("organization_id",selected.id).is("archived_at",null).order("replacement_date"):empty(),
     overview||activeSection==="documents"||activeSection==="billing"?supabase.from("documents").select(documentColumns).eq("organization_id",selected.id).is("archived_at",null).order("created_at",{ascending:false}):empty(),
     overview||["tasks","incidents","control"].includes(activeSection)?supabase.from("tasks").select(taskColumns).eq("organization_id",selected.id).is("archived_at",null).order("due_date"):empty(),
-    activeSection==="tasks"?supabase.from("evidence").select("id,task_id,evidence_type,note,captured_at,captured_by,verified_at,verified_by").eq("organization_id",selected.id).not("task_id","is",null).order("captured_at",{ascending:false}):empty(),
+    (activeSection==="tasks"||overview)&&permissions.includes("tasks")?supabase.from("evidence").select(overview?"task_id":"id,task_id,storage_path,evidence_type,note,captured_at,captured_by,verified_at,verified_by").eq("organization_id",selected.id).not("task_id","is",null).order("captured_at",{ascending:false}):empty(),
     needMembers?supabase.from("memberships").select("organization_id,user_id,role,section_permissions,is_active,created_at").eq("organization_id",selected.id).order("created_at"):empty(),
     activeSection==="audit"&&canAudit?supabase.from("audit_events").select("*").eq("organization_id",selected.id).order("created_at",{ascending:false}).limit(200):empty(),
     needPayments?supabase.from("payment_requests").select("id,organization_id,payment_reference,status,created_at,amount,billing_months,organizations(name,plan,subscription_status)").order("created_at",{ascending:false}).limit(isPlatformAdmin?100:10):empty(),
@@ -95,7 +95,7 @@ export default async function Home({searchParams}:{searchParams:Promise<SearchPa
     activeSection==="learning"?supabase.from("training_types").select("id,name,format,is_active").eq("organization_id",selected.id).order("name"):empty(),
     activeSection==="documents"?supabase.from("document_categories").select("id,name,is_active").eq("organization_id",selected.id).order("name"):empty(),
     ["locations","incidents","tmc"].includes(activeSection)?supabase.from("safety_locations").select("id,organization_id,parent_id,kind,name,address,description,responsible_id,archived_at").eq("organization_id",selected.id).is("archived_at",null).order("name"):empty(),
-    ["incidents","locations","control"].includes(activeSection)?supabase.from("safety_incidents").select("*").eq("organization_id",selected.id).is("archived_at",null).order("occurred_at",{ascending:false}).limit(200):empty(),
+    (overview||["incidents","locations"].includes(activeSection))&&permissions.includes("incidents")?supabase.from("safety_incidents").select(overview?"id,title,status,category,severity,occurred_at":"*").eq("organization_id",selected.id).is("archived_at",null).order("occurred_at",{ascending:false}).limit(1000):empty(),
     activeSection==="locations"?supabase.from("inventory").select("id,location_id").eq("organization_id",selected.id).is("archived_at",null).not("location_id","is",null):empty(),
     activeSection==="locations"?supabase.from("safety_incidents").select("id,location_id").eq("organization_id",selected.id).is("archived_at",null).not("location_id","is",null):empty(),
   ]);
@@ -118,17 +118,17 @@ export default async function Home({searchParams}:{searchParams:Promise<SearchPa
   const learningCourses=(courses.data||[]).map(course=>({...course,question_count:questionCounts.get(course.id)||0})) as LearningCourse[];
   const learningAssignments=(assignments.data||[]).map(item=>{const employee=related(item.employees);const course=related(item.learning_courses);return{id:item.id,course_id:item.course_id,employee_id:item.employee_id,due_date:item.due_date,status:item.status,score:item.score,completed_at:item.completed_at,employee_name:employee?.full_name,department:employee?.department,course_title:course?.title,course_type:course?.course_type}}) as LearningAssignment[];
 
-  return <Dashboard key={`${selected.id}:${activeSection}`} initialTab={activeSection} supabaseUrl={supabaseUrl} supabaseKey={supabaseKey} userEmail={user.email} userId={user.id}
+  return <Dashboard key={`${selected.id}:${activeSection}:${params.focus||""}:${params.capture||""}`} focusId={params.focus} capture={params.capture==="1"} initialTab={activeSection} supabaseUrl={supabaseUrl} supabaseKey={supabaseKey} userEmail={user.email} userId={user.id}
     organizationId={selected.id} organizationName={selected.name} role={role} plan={selected.plan}
     isPlatformAdmin={isPlatformAdmin} workspaces={workspaces} sectionPermissions={permissions}
     kaspiPayUrl={process.env.NEXT_PUBLIC_KASPI_PAY_URL||""}
     paymentRequests={paymentRequests.data||[]} adminOrganizations={adminOrganizations.data||[]} adminAccessUsers={adminAccessUsers}
-    tasks={(tasks.data||[]) as unknown as TaskItem[]} taskEvidence={(taskEvidence.data||[]) as TaskEvidence[]} members={team} auditEvents={(audit.data||[]) as AuditEvent[]}
+    tasks={(tasks.data||[]) as unknown as TaskItem[]} taskEvidence={(taskEvidence.data||[]) as unknown as TaskEvidence[]} members={team} auditEvents={(audit.data||[]) as AuditEvent[]}
     learningCourses={learningCourses} learningAttempts={(attempts.data||[]) as LearningAttempt[]} learningAssignments={learningAssignments}
     visionCameras={(cameras.data||[]) as VisionCamera[]} visionEvents={(visionEvents.data||[]) as VisionEvent[]}
     jobProfiles={(jobProfiles.data||[]) as JobProfile[]} notifications={(notifications.data||[]) as UserNotification[]}
     trainingTypes={trainingTypes.data||[]} documentCategories={documentCategories.data||[]}
-    safetyLocations={(locations.data||[]) as SafetyLocation[]} safetyIncidents={(incidents.data||[]) as SafetyIncident[]}
+    safetyLocations={(locations.data||[]) as SafetyLocation[]} safetyIncidents={(incidents.data||[]) as unknown as SafetyIncident[]}
     locationInventoryCounts={(locationInventory.data||[]).reduce<Record<string,number>>((result,item)=>{if(item.location_id)result[item.location_id]=(result[item.location_id]||0)+1;return result},{})}
     locationIncidentCounts={(locationIncidentCounts.data||[]).reduce<Record<string,number>>((result,item)=>{if(item.location_id)result[item.location_id]=(result[item.location_id]||0)+1;return result},{})}
     initialData={{employees:(employees.data||[]) as unknown as DashboardRow[],inventory:(inventory.data||[]) as unknown as DashboardRow[],ppe:(ppe.data||[]) as unknown as DashboardRow[],documents:(documents.data||[]) as unknown as DashboardRow[]}}/>;

@@ -7,9 +7,9 @@ export const sectionKeys=["overview","employees","positions","tmc","locations","
 export type SectionKey=typeof sectionKeys[number];
 
 export const sectionLabels:Record<SectionKey,string>={
-  overview:"Оперативный центр",employees:"Работники",positions:"Должности",tmc:"ТМЦ",
-  locations:"Объекты",documents:"Документы",tasks:"Задачи",incidents:"Инциденты",learning:"Обучение",vision:"Safety Vision",
-  team:"Руководители",audit:"Журнал действий",billing:"Тариф и оплата"
+  overview:"Сегодня",employees:"Работники",positions:"Должности",tmc:"Имущество и СИЗ",
+  locations:"Объекты",documents:"Документы",tasks:"Задачи",incidents:"События",learning:"Обучение",vision:"Safety Vision",
+  team:"Доступ",audit:"Журнал действий",billing:"Тариф и оплата"
 };
 
 export const rolePermissionPresets:Record<string,SectionKey[]>={
