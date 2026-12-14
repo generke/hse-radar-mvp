@@ -27,6 +27,7 @@ export const progressFetch:typeof fetch=(input,init)=>{
     xhr.timeout=120000;
     new Headers(init.headers).forEach((value,name)=>xhr.setRequestHeader(name,value));
     xhr.onload=()=>{
+      if(xhr.status<200||xhr.status>599){reject(new TypeError("Ошибка загрузки файла"));return}
       const headers=new Headers();
       for(const line of xhr.getAllResponseHeaders().split(/\r?\n/)){
         const i=line.indexOf(":");

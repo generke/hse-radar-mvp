@@ -42,3 +42,15 @@ export function MotionFeedback(){
       Сохранено</div>:null}
   </div>;
 }
+
+export function SlowNavigation({retry}:{retry:()=>void}){
+  const [slow,setSlow]=useState(false);
+  useEffect(()=>{
+    const timer=window.setTimeout(()=>setSlow(true),10000);
+    return ()=>window.clearTimeout(timer);
+  },[]);
+  return slow?<aside className="slow-notice" role="status">
+    Загрузка занимает больше времени, чем обычно.
+    <button className="button dark" type="button" onClick={retry}>Повторить</button>
+  </aside>:null;
+}

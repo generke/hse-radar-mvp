@@ -188,7 +188,7 @@ body.safety-overlay-open{overflow:hidden;overscroll-behavior:none}
 .route-track:after{content:"";display:block;width:100%;height:100%;background:linear-gradient(90deg,#226c4f,#67c884);transform-origin:left;animation:route-grow 7s cubic-bezier(.09,.7,.15,.99) forwards}
 @keyframes route-grow{0%{transform:scaleX(.07)}100%{transform:scaleX(.94)}}
 .route-content{min-width:0;animation:route-in .18s ease-out}
-@keyframes route-in{from{opacity:.25;translate:0 5px}to{opacity:1;translate:0}}
+@keyframes route-in{from{opacity:.25}to{opacity:1}}
 .route-content.route-pending{animation:hide-previous 0s .3s forwards}
 @keyframes hide-previous{to{visibility:hidden}}
 .route-wait{pointer-events:none;position:fixed;z-index:12;top:88px;left:274px;right:30px;opacity:0;animation:show-wait .1s .3s forwards}
@@ -236,3 +236,7 @@ body.safety-overlay-open{overflow:hidden;overscroll-behavior:none}
  :where(.app-shell,.auth-page) button:not(:disabled):active{scale:1;opacity:.75}
  .route-track:after{animation:none!important;transform:scaleX(1)}
 }
+
+.motion-error{max-width:540px;padding:36px 20px;margin:12vh auto}
+.motion-error h1{font-size:25px}
+.slow-notice{pointer-events:auto;position:fixed;top:20vh;left:50%;translate:-50% 0;width:min(420px,92vw);font-size:15px;background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 30px #172d2122;padding:24px;display:grid;gap:16px}
