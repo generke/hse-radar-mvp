@@ -78,11 +78,10 @@ export function Dashboard({ focusId, capture, demo = false, initialTab="overview
     setTarget(destination.searchParams.get("section") as Tab);
     startTransition(()=>router.push(href));
   }
-  function warm(id:Tab){
+  function warm(id:Tab, now:number){
     if(demo||pending||id===tab)return;
     const url=sectionUrl(id);
-    const now=Date.now();
-    if(now-(warmed.current.get(url)||0)<15000)return;
+    if(now-(warmed.current.get(url)??-Infinity)<15000)return;
     warmed.current.set(url,now);
     router.prefetch(url);
   }
@@ -107,7 +106,7 @@ export function Dashboard({ focusId, capture, demo = false, initialTab="overview
   const links=mainLinks.filter(([id])=>canSection(id)&&(!demo||id==="overview"));
   const highlighted=pending&&target?target:tab;
   const primary=links.some(([id])=>highlighted===id);
-  const navigation=<>{links.map(([id,label])=><button key={id} type="button" aria-current={tab===id?"page":undefined} className={highlighted===id?"nav-item active":"nav-item"} onPointerEnter={e=>{if(e.pointerType==="mouse")warm(id)}} onFocus={event=>{if(event.currentTarget.matches(":focus-visible"))warm(id)}} onClick={()=>go(id)}>{label}</button>)}
+  const navigation=<>{links.map(([id,label])=><button key={id} type="button" aria-current={tab===id?"page":undefined} className={highlighted===id?"nav-item active":"nav-item"} onPointerEnter={e=>{if(e.pointerType==="mouse")warm(id,e.timeStamp)}} onFocus={event=>{if(event.currentTarget.matches(":focus-visible"))warm(id,event.timeStamp)}} onClick={()=>go(id)}>{label}</button>)}
     <button type="button" aria-expanded={moreOpen} onClick={()=>setMoreOpen(true)} className={!primary||moreOpen?"nav-item active":"nav-item"}>Ещё</button></>;
   useEffect(()=>{
     if(!moreOpen)return;
@@ -181,7 +180,7 @@ export function Dashboard({ focusId, capture, demo = false, initialTab="overview
         <div className="modal-head"><h2>Ещё</h2><button type="button" autoFocus aria-label="Закрыть" onClick={()=>setMoreOpen(false)}>×</button></div>
         {otherLinks.map(([title,items])=>{
           const allowed=items.filter(([id])=>canSection(id)&&(!demo||["employees","documents","tmc","billing"].includes(id)));
-          return allowed.length>0&&<div key={title}><h3>{title}</h3>{allowed.map(([id,label])=><button key={id} type="button" aria-current={tab===id?"page":undefined} onPointerEnter={e=>{if(e.pointerType==="mouse")warm(id)}} onFocus={event=>{if(event.currentTarget.matches(":focus-visible"))warm(id)}} onClick={()=>go(id)}>{label}<span aria-hidden="true">›</span></button>)}</div>
+          return allowed.length>0&&<div key={title}><h3>{title}</h3>{allowed.map(([id,label])=><button key={id} type="button" aria-current={tab===id?"page":undefined} onPointerEnter={e=>{if(e.pointerType==="mouse")warm(id,e.timeStamp)}} onFocus={event=>{if(event.currentTarget.matches(":focus-visible"))warm(id,event.timeStamp)}} onClick={()=>go(id)}>{label}<span aria-hidden="true">›</span></button>)}</div>
         })}
         <div><h3>{userEmail}</h3><button type="button" onClick={logout}>Выйти</button></div>
       </section>

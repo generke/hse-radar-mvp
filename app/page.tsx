@@ -97,7 +97,7 @@ export default async function Home({searchParams}:{searchParams:Promise<SearchPa
     activeSection==="learning"?supabase.from("learning_attempts").select("id,course_id,score,passed,completed_at").eq("organization_id",selected.id).order("completed_at",{ascending:false}).limit(30):empty(),
     needLearning?supabase.from("learning_assignments").select("id,course_id,employee_id,due_date,status,score,completed_at,employees(full_name,department),learning_courses(title,course_type)").eq("organization_id",selected.id).order("due_date"):empty(),
     activeSection==="vision"?supabase.from("vision_cameras").select("id,name,location,stream_url,status,zone_points,created_at").eq("organization_id",selected.id).order("created_at",{ascending:false}):empty(),
-    needVision?supabase.from("vision_events").select("id,camera_id,event_type,status,confidence,notes,task_id,occurred_at").eq("organization_id",selected.id).order("occurred_at",{ascending:false}).limit(activeSection==="vision"?50:12):empty(),
+    needVision?supabase.from("vision_events").select("id,camera_id,event_type,status,confidence,notes,task_id,occurred_at,evidence_path").eq("organization_id",selected.id).order("occurred_at",{ascending:false}).limit(activeSection==="vision"?50:12):empty(),
     ["employees","positions"].includes(activeSection)?supabase.from("job_profiles").select("id,title,required_fields,required_training_codes,custom_training_name,custom_training_names").eq("organization_id",selected.id).order("title"):empty(),
     // Notifications are loaded after the section is interactive. They should
     // never hold up the critical navigation path.
