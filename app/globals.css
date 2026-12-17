@@ -244,7 +244,6 @@ body.safety-overlay-open{overflow:hidden;overscroll-behavior:none}
 /* Safety Vision: warning is tied to the episode, not to an asynchronous save message. */
 .live-frame.zone-alarm polygon{fill:rgba(217,40,52,.30);stroke:#ff414e;stroke-width:6;vector-effect:non-scaling-stroke}
 .vision-live-alarm{position:absolute;z-index:3;top:10px;left:10px;padding:8px 12px;border-radius:8px;background:#b31826;color:#fff;font-size:12px;font-weight:800;pointer-events:none}
-.vision-proof-link{white-space:nowrap;text-align:center}
 .vision-ppe-box{position:absolute;z-index:2;border:2px solid #50e793;color:#50e793;pointer-events:none}
 .vision-ppe-box.no_helmet{color:#ff4f5d;border-color:currentColor}
 .vision-ppe-box.unknown{color:#ffcb68;border-color:currentColor}
